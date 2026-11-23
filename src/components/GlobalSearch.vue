@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { POSTS, CAT_LABEL } from '../utils/posts'
 import { books } from '../data/books'
 import { WORKS } from '../utils/works'
+import { CHARS } from '../data/chars'
 import { QUOTES } from '../data/quotes'
 
 const router = useRouter()
@@ -58,6 +59,16 @@ function buildIndex() {
     head: w.title.toLowerCase(),
   }))
 
+  const chars = CHARS.map((c) => ({
+    type: 'char',
+    typeLabel: '集字',
+    title: `${c.char}（${c.modern === c.char ? c.char : c.modern}）`,
+    sub: `${c.script} · ${c.source}`,
+    to: '/chars',
+    hay: `${c.char} ${c.modern} ${c.script} ${c.source}`.toLowerCase(),
+    head: c.char.toLowerCase(),
+  }))
+
   const quotes = QUOTES.map((x) => ({
     type: 'quote',
     typeLabel: '句子',
@@ -68,7 +79,7 @@ function buildIndex() {
     head: x.lines.join('').toLowerCase(),
   }))
 
-  index = [...posts, ...bk, ...works, ...quotes]
+  index = [...posts, ...bk, ...works, ...chars, ...quotes]
   return index
 }
 

@@ -80,6 +80,29 @@ def paper_map(region, block=None, q=0.88):
 
 
 
+def otsu_threshold(hist):
+    """大津法：自动找把图像分成「纸/墨」两类的最佳灰度阈值"""
+    total = sum(hist)
+    if not total:
+        return 128
+    sum_all = sum(i * hist[i] for i in range(256))
+    w0 = sum0 = 0
+    best, best_var = 128, -1
+    for t in range(256):
+        w0 += hist[t]
+        if not w0:
+            continue
+        w1 = total - w0
+        if not w1:
+            break
+        sum0 += t * hist[t]
+        m0, m1 = sum0 / w0, (sum_all - sum0) / w1
+        var = w0 * w1 * (m0 - m1) ** 2
+        if var > best_var:
+            best_var, best = var, t
+    return best
+
+
 def drop_specks(mask, min_frac=0.05):
     """只保留够大的连通块，去掉纸上的墨点、杂点"""
     w, h = mask.size
@@ -112,32 +135,49 @@ def drop_specks(mask, min_frac=0.05):
     return out
 
 
-def cut_cell(gray, box, invert, threshold, contrast):
-    """切一格 → 局部纸面自适应取字 → 居中放到 420 画布，输出 RGBA
+def cut_cell(gray, box, invert, threshold, contrast, clean=False):
+    """切一格 → 居中放到 420 画布，输出 RGBA
 
-    判定的是「比自己的纸面暗多少」而不是绝对阈值，
-    所以照片明暗不匀、淡格线、纸纹都不会被当成笔画。
+    clean=True（干净截图/单字帖）：大津法固定阈值 + 软边，不做开运算和去杂点，
+        「此」中间的小撇、「道」走之的点这类独立细笔画都能保住。
+    默认（照片/带格线习作）：局部纸面自适应 + 开运算 + 去杂点。
     """
     region = gray.crop(box)
-    bg = paper_map(region)
 
-    w, h = region.size
-    rpx, bpx = region.load(), bg.load()
-    mask = Image.new("L", (w, h), 0)
-    mpx = mask.load()
-    for y in range(h):
-        for x in range(w):
-            paper = max(1, bpx[x, y])
-            ink = (rpx[x, y] / paper) if invert else (1 - rpx[x, y] / paper)
-            # 墨迹占纸面亮度的比例越接近 0 越确定是笔画；淡格线只到 0.15 左右
-            mpx[x, y] = 0 if ink < contrast / 100 else min(255, int((ink - contrast / 100) * 1400))
+    if clean:
+        th = otsu_threshold(region.histogram())
+        w, h = region.size
+        rpx = region.load()
+        mask = Image.new("L", (w, h), 0)
+        mpx = mask.load()
+        for y in range(h):
+            for x in range(w):
+                v = rpx[x, y]
+                if invert:
+                    d = v - th
+                else:
+                    d = th - v
+                # 软边：越过阈值的部分线性映射到 alpha，抗锯齿更自然
+                mpx[x, y] = max(0, min(255, int(d * 6 + 128)))
+    else:
+        bg = paper_map(region)
+        w, h = region.size
+        rpx, bpx = region.load(), bg.load()
+        mask = Image.new("L", (w, h), 0)
+        mpx = mask.load()
+        for y in range(h):
+            for x in range(w):
+                paper = max(1, bpx[x, y])
+                ink = (rpx[x, y] / paper) if invert else (1 - rpx[x, y] / paper)
+                # 墨迹占纸面亮度的比例越接近 0 越确定是笔画；淡格线只到 0.15 左右
+                mpx[x, y] = 0 if ink < contrast / 100 else min(255, int((ink - contrast / 100) * 1400))
 
-    # 形态学开运算：先腐蚀再膨胀，把 1~2px 的打印格线和纸纹点掉，
-    # 笔画（这一档分辨率下通常 5px 以上）基本不受影响
-    from PIL import ImageFilter
-    mask = mask.point(lambda v: 255 if v > 40 else 0)
-    mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
-    mask = drop_specks(mask)
+        # 形态学开运算：先腐蚀再膨胀，把 1~2px 的打印格线和纸纹点掉，
+        # 笔画（这一档分辨率下通常 5px 以上）基本不受影响
+        from PIL import ImageFilter
+        mask = mask.point(lambda v: 255 if v > 40 else 0)
+        mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+        mask = drop_specks(mask)
 
     bbox = mask.getbbox()
     if not bbox:
@@ -194,6 +234,7 @@ def main():
     ap.add_argument("--single", action="store_true", help="整张图就是同一个字（已切好的单字图），配合 --chars 用")
     ap.add_argument("--inset", type=float, default=5, help="每格向内收的百分比，用来避开格线，默认 5")
     ap.add_argument("--contrast", type=int, default=30, help="判定为笔画的最小反差百分比（默认 30，即比纸面暗 30%%）；带格线残留就调大，笔画残缺就调小")
+    ap.add_argument("--clean", action="store_true", help="干净截图/字帖专用：大津法固定阈值+软边，不做开运算和去杂点，保住点、撇等细笔画")
     args = ap.parse_args()
 
     img = Image.open(args.photo).convert("RGB")
@@ -231,7 +272,7 @@ def main():
         w, h = img.size
         box = (round(w * 0.02), round(h * 0.02), round(w * 0.98), round(h * 0.98))
         for ch in [c.strip() for c in args.chars.split(",")]:
-            out = cut_cell(gray, box, args.invert, args.threshold, args.contrast)
+            out = cut_cell(gray, box, args.invert, args.threshold, args.contrast, args.clean)
             if out is None:
                 print(f"跳过 {ch}（没找到墨迹，试试调 --contrast）")
                 continue
@@ -250,7 +291,7 @@ def main():
 
     idx = args.start or next_index()
     for (r, c), ch in zip(cells, chars):
-        out = cut_cell(gray, grid[r - 1][c - 1], args.invert, args.threshold, args.contrast)
+        out = cut_cell(gray, grid[r - 1][c - 1], args.invert, args.threshold, args.contrast, args.clean)
         if out is None:
             print(f"跳过 {r}:{c}（这格没找到墨迹，试试调 --threshold）")
             continue

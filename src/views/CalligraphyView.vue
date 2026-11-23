@@ -11,6 +11,26 @@ const chars = CHARS;
 const scriptStats = SCRIPT_STATS;
 const works = WORKS;
 
+/* 集字入口预览：先每本字帖挑一个代表字，不足再补，铺满一行；完整集字在 /chars */
+const CHARS_PREVIEW = 6;
+const charPreviews = computed(() => {
+  const seen = new Set();
+  const out = [];
+  // 先按字帖去重取代表字
+  for (const c of chars) {
+    if (seen.has(c.source)) continue;
+    seen.add(c.source);
+    out.push(c);
+  }
+  // 不够就按顺序补齐
+  for (const c of chars) {
+    if (out.length >= CHARS_PREVIEW) break;
+    if (out.includes(c)) continue;
+    out.push(c);
+  }
+  return out.slice(0, CHARS_PREVIEW);
+});
+
 /**
  * 习字页只露最新 6 件，等宽等高的三列方块（InkWall layout="grid"），
  * 全集保持瀑布流，在 /works
@@ -26,30 +46,22 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
       <p class="sub">// 主攻篆书 · 临李斯《峄山碑》· 慢功夫，不着急</p>
     </div>
 
-    <!-- 集字：从自己的临帖里抠出来的单字 -->
-    <section v-if="chars.length" class="glyphs" v-reveal="40">
+    <!-- 集字入口：完整集字页在 /chars（不占导航位），样式与「整篇习作」一致 -->
+    <router-link v-if="chars.length" to="/chars" class="chars-section" v-reveal="40">
       <div class="wall-head">
         <h2 class="sec-title mono">🖌️ ink_tiles/ — 集字</h2>
-        <span class="count mono">
-          <span v-for="s in scriptStats" :key="s.script" class="st">{{ s.script }} {{ s.count }}</span>
-          <span class="dim">{{ chars.length }} chars</span>
-        </span>
+        <span class="chars-more mono">{{ chars.length }} 字 <span class="arrow">→</span></span>
       </div>
-      <div class="glyph-row">
-        <div
-          v-for="(c, i) in chars"
-          :key="c.char"
-          class="glyph-cell"
-          v-reveal="80 + i * 55"
-        >
-          <span class="glyph" :style="{ '--mask': `url(${c.url})` }"></span>
-          <span v-if="c.script" class="glyph-script mono">{{ c.script }}</span>
-          <span class="glyph-modern mono" :title="c.char">{{ c.modern }}</span>
-          <span class="glyph-tip mono">{{ c.char }} · {{ c.source }}</span>
-        </div>
+      <div class="glyph-strip">
+        <span
+          v-for="c in charPreviews"
+          :key="c.source + c.char"
+          class="glyph-mini"
+          :style="{ '--mask': `url(${c.url})` }"
+          :title="c.char + ' · ' + c.source"
+        ></span>
       </div>
-      <!-- <p class="glyph-src mono">// {{ CHARS_SOURCE }}</p> -->
-    </section>
+    </router-link>
 
     <section class="wall" v-reveal="60">
       <div class="wall-head">
@@ -114,45 +126,63 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   font-weight: 600;
 }
 
-/* ---------- 集字 ---------- */
-.glyphs {
+/* ---------- 集字入口（完整集字页在 /chars） ---------- */
+/* 与「整篇习作」同一套标题栏；下面是可点的一行字格条带 */
+.chars-section {
+  display: block;
   margin-bottom: 44px;
+  text-decoration: none;
 }
-.glyph-row {
-  /* 格数随收集的字数自动换行：最小 84px，宽屏尽量挤进同一行，避免末行只剩一个字 */
+.chars-section .wall-head {
+  margin-bottom: 16px;
+}
+.chars-section .sec-title {
+  margin-bottom: 0;
+  transition: color 0.2s ease;
+}
+.chars-section:hover .sec-title {
+  color: var(--primary-text);
+}
+.chars-more {
+  font-size: 12px;
+  color: var(--faint);
+  letter-spacing: 0.5px;
+  transition: color 0.2s ease;
+}
+.chars-more .arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.chars-section:hover .chars-more {
+  color: var(--primary-text);
+}
+.chars-section:hover .chars-more .arrow {
+  transform: translateX(4px);
+}
+/* 一行字格：与集字页卡片同一视觉语言，hover 上浮 */
+.glyph-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(6, 1fr);
   gap: 10px;
 }
-.glyph-cell {
+.glyph-mini {
   position: relative;
+  display: block;
   aspect-ratio: 1;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 55%, transparent);
-  color: var(--text);
+  overflow: hidden;
   transition:
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    color 0.25s ease;
+    box-shadow 0.25s ease;
 }
-.glyph-cell:hover {
-  transform: translateY(-5px);
-  z-index: 3;
-  color: var(--primary);
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
-  box-shadow: var(--glow);
-}
-/* PNG 的 alpha 当蒙版，颜色跟随主题；下留 8px 给简体角标让位 */
-.glyph {
-  width: 64%;
-  height: 64%;
-  margin-bottom: 8px;
-  background: currentColor;
+.glyph-mini::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: color-mix(in srgb, var(--text) 85%, transparent);
   -webkit-mask-image: var(--mask);
   mask-image: var(--mask);
   -webkit-mask-size: contain;
@@ -161,79 +191,15 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
+  transition: background 0.25s ease;
 }
-/* 书体角标：左上角，篆 / 隶 / 楷 / 行 / 草；刻意调淡，不抢字的风头 */
-.glyph-script {
-  position: absolute;
-  top: 7px;
-  left: 9px;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 1px;
-  color: var(--faint);
-  opacity: 0.55;
-}
-/* 现代写法：右下角斜切角标，简体对照，只作轻提示
-   注意：三角画在 ::before 上，clip-path 不能直接裁元素本身，
-   否则斜边会削掉简体字的左上部分 */
-.glyph-modern {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  /* 右下留 6/5px：既落在三角里，又避开卡片 12px 圆角 */
-  padding: 0 6px 5px 0;
-  font-size: 11px;
-  line-height: 1;
-  color: var(--primary-text);
-}
-.glyph-modern::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: color-mix(in srgb, var(--primary) 22%, transparent);
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  transition: background 0.2s ease;
-}
-.glyph-cell:hover .glyph-modern::before {
-  background: color-mix(in srgb, var(--primary) 36%, transparent);
-}
-/* 悬停详情：自定义标签，比原生 title 快且清晰 */
-.glyph-tip {
-  position: absolute;
-  left: 7px;
-  bottom: 7px;
-  transform: translateY(4px);
-  white-space: nowrap;
-  padding: 2px 8px;
-  font-size: 10px;
-  letter-spacing: 0.5px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--line));
-  background: color-mix(in srgb, var(--surface) 96%, var(--primary) 4%);
-  color: var(--text);
+.chars-section:hover .glyph-mini {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
   box-shadow: var(--glow);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
 }
-.glyph-cell:hover .glyph-tip {
-  opacity: 1;
-  transform: translateY(0);
-}
-.glyph-src {
-  margin-top: 12px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--faint);
-  letter-spacing: 0.5px;
+.chars-section:hover .glyph-mini::after {
+  background: var(--primary);
 }
 
 /* ---------- 作品墙 ---------- */
@@ -247,16 +213,6 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   font-size: 12px;
   color: var(--faint);
   letter-spacing: 1px;
-}
-/* 集字头部的书体统计：篆 7 · 楷 3 · 10 chars */
-.count .st {
-  margin-right: 10px;
-  color: var(--calligraphy-text);
-}
-.count .dim {
-  padding-left: 10px;
-  border-left: 1px solid var(--line);
-  opacity: 0.75;
 }
 
 .wall-more {
@@ -354,8 +310,8 @@ code {
 }
 
 @media (max-width: 860px) {
-  .glyph-row {
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  .glyph-strip {
+    grid-template-columns: repeat(3, 1fr);
   }
   .posts .grid {
     grid-template-columns: 1fr;
