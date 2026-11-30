@@ -3,7 +3,6 @@ import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { books, categories, statusOptions, getBookStatus, matchStatus } from '../data/books'
 import { POSTS } from '../utils/posts'
-import { compareTitles } from '../utils/pinyin'
 
 const route = useRoute()
 
@@ -11,7 +10,7 @@ const route = useRoute()
 const keyword = ref('')
 const activeCat = ref('all')
 const activeStatus = ref('all')
-const activeSort = ref('default')
+const activeSort = ref('dateDesc')
 const pageSize = ref(24)
 
 /** 从全站搜索点书名进来时带着 ?q=书名，直接过滤 */
@@ -29,10 +28,9 @@ watch(
 )
 
 const sortOptions = [
-  { value: 'default', label: '默认排序' },
+  { value: 'dateDesc', label: '最近读完' },
   { value: 'douban', label: '豆瓣高分' },
   { value: 'mine', label: '我的评分' },
-  { value: 'dateDesc', label: '最近读完' },
 ]
 
 /* ---------- 书 ↔ 读书笔记 ---------- */
@@ -172,18 +170,17 @@ const filtered = computed(() => {
 
   const byDate = (a, b) => (b.finishDate || '').localeCompare(a.finishDate || '')
   switch (activeSort.value) {
+    case 'dateDesc':
+    default:
+      // 默认：最近读完
+      list = [...list].sort(byDate)
+      break
     case 'douban':
       list = [...list].sort((a, b) => b.doubanRating - a.doubanRating)
       break
     case 'mine':
       list = [...list].sort((a, b) => b.myRating - a.myRating || byDate(a, b))
       break
-    case 'dateDesc':
-      list = [...list].sort(byDate)
-      break
-    default:
-      // 默认：按书名首字母 A→Z（组内按拼音）
-      list = [...list].sort((a, b) => compareTitles(a.title, b.title))
   }
   return list
 })

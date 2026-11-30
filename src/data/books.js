@@ -56,7 +56,6 @@ export const categories = [
 
 // 排序选项
 export const sortOptions = [
-  { label: "默认排序", value: "default" },
   { label: "豆瓣评分从高到低", value: "doubanRating" },
   { label: "豆瓣评分从低到高", value: "doubanRatingDesc" },
   { label: "读完时间从新到旧", value: "finishDateNew" },
@@ -1423,7 +1422,7 @@ export const books = [
     myRating: 4,
     paused: false,
     totalPages: 5584,
-    currentPage: 1534,
+    currentPage: 1624,
   },
   {
     title: "不要担心2小时和8公里以外的事情",
@@ -1542,7 +1541,7 @@ export const books = [
     doubanRating: 8.7,
     myRating: 0,
     totalPages: 265,
-    currentPage: 164,
+    currentPage: 197,
   },
   {
     title: "苏轼传 诗酒趁年华",
