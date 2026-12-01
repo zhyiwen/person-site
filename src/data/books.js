@@ -1422,7 +1422,7 @@ export const books = [
     myRating: 4,
     paused: false,
     totalPages: 5584,
-    currentPage: 1624,
+    currentPage: 1706,
   },
   {
     title: "不要担心2小时和8公里以外的事情",
@@ -1538,10 +1538,9 @@ export const books = [
     author: "刘三叔",
     category: "literature",
     image: "s34771271",
+    finishDate: "2026-12-01",
     doubanRating: 8.7,
-    myRating: 0,
-    totalPages: 265,
-    currentPage: 197,
+    myRating: 3,
   },
   {
     title: "苏轼传 诗酒趁年华",
