@@ -31,6 +31,7 @@ const revealDelay = (gi, ci) => {
     <div class="page-head" v-reveal>
       <h1><span class="mono-tag mono">$ ls</span> 集字</h1>
       <p class="sub">// 从各次临帖里挑出来的单字 · 共 {{ chars.length }} 字 · 悬停看出处</p>
+      <router-link to="/compose" class="go-compose mono">用这些字创作一篇 →</router-link>
     </div>
 
     <!-- 书体筛选：全部 / 篆 / 隶 / 楷 / 行 / 草（按书体筛选，再按出处分组） -->
@@ -227,6 +228,21 @@ const revealDelay = (gi, ci) => {
 .glyph-cell:hover .glyph-tip {
   opacity: 1;
   transform: translateY(0);
+}
+
+.go-compose {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  color: var(--calligraphy-text);
+  border-bottom: 1px solid color-mix(in srgb, var(--calligraphy) 40%, transparent);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.go-compose:hover {
+  color: var(--primary);
+  border-color: var(--primary);
 }
 
 .back {

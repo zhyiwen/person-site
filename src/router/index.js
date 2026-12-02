@@ -6,6 +6,7 @@ import ArticleDetailView from '../views/ArticleDetailView.vue'
 import BooksView from '../views/BooksView.vue'
 import CalligraphyView from '../views/CalligraphyView.vue'
 import CharsView from '../views/CharsView.vue'
+import ComposeView from '../views/ComposeView.vue'
 import WorksView from '../views/WorksView.vue'
 import AboutView from '../views/AboutView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
@@ -19,6 +20,7 @@ const router = createRouter({
     { path: '/books', name: 'books', component: BooksView, meta: { title: '书单' } },
     { path: '/calligraphy', name: 'calligraphy', component: CalligraphyView, meta: { title: '习字' } },
     { path: '/chars', name: 'chars', component: CharsView, meta: { title: '集字' } },
+    { path: '/compose', name: 'compose', component: ComposeView, meta: { title: '集字创作' } },
     { path: '/works', name: 'works', component: WorksView, meta: { title: '作品' } },
     { path: '/about', name: 'about', component: AboutView, meta: { title: '关于' } },
     // 未知路径不再静默跳首页：给 404 兜底页，保住上下文和「返回」入口

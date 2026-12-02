@@ -11,7 +11,7 @@ const links = [
   { to: '/articles', label: '文章', cmd: '/articles' },
   { to: '/books', label: '书单', cmd: '/books' },
   // 作品/集字全集不占导航位，入口在习字页内；访问子页时「习字」保持高亮
-  { to: '/calligraphy', label: '习字', cmd: '/ink', also: ['/works', '/chars'] },
+  { to: '/calligraphy', label: '习字', cmd: '/ink', also: ['/works', '/chars', '/compose'] },
   { to: '/about', label: '关于', cmd: '/about' },
 ]
 

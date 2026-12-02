@@ -66,9 +66,12 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
     <section class="wall" v-reveal="60">
       <div class="wall-head">
         <h2 class="sec-title mono">🖼️ ink_wall/ — 整篇习作</h2>
-        <span class="count mono">{{
-          works.length ? works.length + " pieces" : "empty"
-        }}</span>
+        <div class="wall-actions">
+          <router-link to="/compose" class="compose-link mono">✍️ 去集字创作 →</router-link>
+          <span class="count mono">{{
+            works.length ? works.length + " pieces" : "empty"
+          }}</span>
+        </div>
       </div>
 
       <!-- 最新 6 件，等宽等高；全集（瀑布流）在 /works -->
@@ -209,10 +212,30 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   justify-content: space-between;
   gap: 12px;
 }
+.wall-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 .count {
   font-size: 12px;
   color: var(--faint);
   letter-spacing: 1px;
+}
+.compose-link {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  color: var(--calligraphy-text);
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--calligraphy) 45%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--calligraphy) 8%, transparent);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.compose-link:hover {
+  background: color-mix(in srgb, var(--calligraphy) 18%, transparent);
+  border-color: var(--calligraphy);
 }
 
 .wall-more {
