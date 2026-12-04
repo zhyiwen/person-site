@@ -46,32 +46,36 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
       <p class="sub">// 主攻篆书 · 临李斯《峄山碑》· 慢功夫，不着急</p>
     </div>
 
-    <!-- 集字入口：完整集字页在 /chars（不占导航位），样式与「整篇习作」一致 -->
-    <router-link v-if="chars.length" to="/chars" class="chars-section" v-reveal="40">
+    <!-- 集字入口：完整集字页在 /chars（不占导航位），创作入口 /compose 就在标题栏右侧 -->
+    <div v-if="chars.length" class="chars-section" v-reveal="40">
       <div class="wall-head">
-        <h2 class="sec-title mono">🖌️ ink_tiles/ — 集字</h2>
-        <span class="chars-more mono">{{ chars.length }} 字 <span class="arrow">→</span></span>
+        <router-link to="/chars" class="chars-title-link">
+          <h2 class="sec-title mono">🖌️ ink_tiles/ — 集字</h2>
+        </router-link>
+        <div class="chars-actions">
+          <router-link to="/compose" class="compose-link mono">✍️ 去集字创作 →</router-link>
+          <router-link to="/chars" class="chars-more mono">{{ chars.length }} 字 <span class="arrow">→</span></router-link>
+        </div>
       </div>
-      <div class="glyph-strip">
-        <span
-          v-for="c in charPreviews"
-          :key="c.source + c.char"
-          class="glyph-mini"
-          :style="{ '--mask': `url(${c.url})` }"
-          :title="c.char + ' · ' + c.source"
-        ></span>
-      </div>
-    </router-link>
+      <router-link to="/chars" class="glyph-strip-link">
+        <div class="glyph-strip">
+          <span
+            v-for="c in charPreviews"
+            :key="c.source + c.char"
+            class="glyph-mini"
+            :style="{ '--mask': `url(${c.url})` }"
+            :title="c.char + ' · ' + c.source"
+          ></span>
+        </div>
+      </router-link>
+    </div>
 
     <section class="wall" v-reveal="60">
       <div class="wall-head">
         <h2 class="sec-title mono">🖼️ ink_wall/ — 整篇习作</h2>
-        <div class="wall-actions">
-          <router-link to="/compose" class="compose-link mono">✍️ 去集字创作 →</router-link>
-          <span class="count mono">{{
-            works.length ? works.length + " pieces" : "empty"
-          }}</span>
-        </div>
+        <span class="count mono">{{
+          works.length ? works.length + " pieces" : "empty"
+        }}</span>
       </div>
 
       <!-- 最新 6 件，等宽等高；全集（瀑布流）在 /works -->
@@ -134,33 +138,45 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
 .chars-section {
   display: block;
   margin-bottom: 44px;
-  text-decoration: none;
 }
 .chars-section .wall-head {
   margin-bottom: 16px;
+}
+.chars-title-link {
+  text-decoration: none;
 }
 .chars-section .sec-title {
   margin-bottom: 0;
   transition: color 0.2s ease;
 }
-.chars-section:hover .sec-title {
+.chars-title-link:hover .sec-title {
   color: var(--primary-text);
+}
+.chars-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 .chars-more {
   font-size: 12px;
   color: var(--faint);
   letter-spacing: 0.5px;
+  text-decoration: none;
   transition: color 0.2s ease;
 }
 .chars-more .arrow {
   display: inline-block;
   transition: transform 0.2s ease;
 }
-.chars-section:hover .chars-more {
+.chars-more:hover {
   color: var(--primary-text);
 }
-.chars-section:hover .chars-more .arrow {
+.chars-more:hover .arrow {
   transform: translateX(4px);
+}
+.glyph-strip-link {
+  display: block;
+  text-decoration: none;
 }
 /* 一行字格：与集字页卡片同一视觉语言，hover 上浮 */
 .glyph-strip {
@@ -196,12 +212,12 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   mask-position: center;
   transition: background 0.25s ease;
 }
-.chars-section:hover .glyph-mini {
+.glyph-strip-link:hover .glyph-mini {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
   box-shadow: var(--glow);
 }
-.chars-section:hover .glyph-mini::after {
+.glyph-strip-link:hover .glyph-mini::after {
   background: var(--primary);
 }
 
@@ -211,11 +227,6 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-}
-.wall-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
 }
 .count {
   font-size: 12px;

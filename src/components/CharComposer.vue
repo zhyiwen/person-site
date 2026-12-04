@@ -5,7 +5,7 @@
  * 不加红格线，字按列从上到下、列从右到左；没有的字留白。
  * 字库来自 data/chars.js（assets/ink/chars/*.png）
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CHARS, SCRIPT_STATS } from '../data/chars'
 
 const MAX_CHARS = 120
@@ -30,6 +30,9 @@ const text = ref('')
 const script = ref('')
 const sources = ref([])
 const paper = ref('')
+/* 纸张比例：白纸用参考图 942:1072；选图纸时按图片真实宽高比，避免 cover 裁掉画面 */
+const paperSize = ref({ w: 942, h: 1072 })
+const paperAspect = computed(() => `${paperSize.value.w} / ${paperSize.value.h}`)
 /* 版面微调：CSS 变量实时生效，导出量 DOM rect 自动同步 */
 const padTop = ref(8) // 上留白（占纸宽百分比）
 const padRight = ref(12)
@@ -88,6 +91,11 @@ function onDocClick(e) {
 onMounted(() => document.addEventListener('click', onDocClick))
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
+/* 滑块填充百分比：给自定义轨道用，纯色块不用渐变 */
+function fillPct(v, min, max) {
+  return `${Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100))}%`
+}
+
 /* 墨点落纸：从上方偏侧飞入，逐字错峰 */
 function cellStyle(seq, empty, step) {
   const dir = seq % 2 ? 1 : -1
@@ -109,11 +117,17 @@ function loadImage(src) {
   })
 }
 
+/* 选书法纸一律按 2:3 铺（新图纸丢进 paper 目录即可，不用改代码）；白纸用参考图 942:1072 */
+watch(paper, (url) => {
+  paperSize.value = url ? { w: 2, h: 3 } : { w: 942, h: 1072 }
+})
+
+/* 铺图纸：靠左对齐——书法纸主体（屋檐/花枝/亭子）都在左侧，多出的宽度切右边空白 */
 function drawCover(ctx, img, x, y, w, h) {
   const r = Math.max(w / img.width, h / img.height)
   const dw = img.width * r
   const dh = img.height * r
-  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
+  ctx.drawImage(img, x, y + (h - dh) / 2, dw, dh)
 }
 
 /* 切字 PNG 可能有各种墨色，统一压成墨黑再导出 */
@@ -140,7 +154,9 @@ function compose() {
   // 文字块刚好填满纸高。固定 8 字/列会让长篇列数暴增、列宽变窄、上下空一大片。
   const total = raw.reduce((n, l) => n + l.length, 0)
   const writeW = Math.max(20, 100 - padLeft.value - padRight.value)
-  const writeH = Math.max(20, 100 / PAPER_RATIO - padTop.value - padBottom.value)
+  // 纸高 = 纸宽 / 宽高比（以纸宽为 100 单位）；比例跟随所选图纸
+  const paperRatio = paperSize.value.w / paperSize.value.h
+  const writeH = Math.max(20, 100 / paperRatio - padTop.value - padBottom.value)
   const idealCols = Math.sqrt((total * writeW) / writeH)
   const colCap = Math.max(4, Math.ceil(total / idealCols))
 
@@ -244,11 +260,13 @@ async function exportImage() {
         if (c.match && imgs.get(c.match.url)) {
           ctx.drawImage(inkTile(imgs.get(c.match.url), size), x0 + (cw - size) / 2, y0 + (sh - size) / 2)
         } else if (c.target) {
-          ctx.fillStyle = 'rgba(183,166,143,.42)'
-          ctx.font = `${Math.round(24 * fontScale.value)}px serif`
+          // 双钩空心字：只描边不填墨，略小于真字（0.88），和页面占位一致
+          ctx.strokeStyle = 'rgba(183,166,143,.55)'
+          ctx.lineWidth = 1
+          ctx.font = `${Math.round(size * 0.88)}px "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif`
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
-          ctx.fillText(c.target, x0 + cw / 2, y0 + sh / 2)
+          ctx.strokeText(c.target, x0 + cw / 2, y0 + sh / 2)
         }
       })
     })
@@ -389,46 +407,46 @@ const maxRows = computed(() => Math.max(1, ...lines.value.map((c) => c.length)))
         </div>
       </div>
 
-      <!-- 版面微调：三个倍率滑块，实时作用在纸上 -->
+      <!-- 版面微调：滑块实时作用在纸上 -->
       <div class="ctl ctl-tune">
-        <span class="ctl-label mono">
-          版面微调
+        <div class="tune-head">
+          <span class="ctl-label mono">版面微调</span>
           <button
             type="button"
             class="tune-reset"
             @click="padTop = 8; padRight = 12; padBottom = 10; padLeft = 12; gapScale = 1; fontScale = 1"
-          >重置</button>
-        </span>
+          >↺ 重置</button>
+        </div>
         <div class="tune-sub mono">边框留白</div>
         <div class="tune-row">
           <span class="tune-name">上</span>
-          <input v-model.number="padTop" type="range" min="2" max="20" step="0.5" />
+          <input v-model.number="padTop" type="range" min="2" max="20" step="0.5" :style="{ '--fill': fillPct(padTop, 2, 20) }" />
           <span class="tune-val mono">{{ padTop }}%</span>
         </div>
         <div class="tune-row">
           <span class="tune-name">右</span>
-          <input v-model.number="padRight" type="range" min="2" max="20" step="0.5" />
+          <input v-model.number="padRight" type="range" min="2" max="20" step="0.5" :style="{ '--fill': fillPct(padRight, 2, 20) }" />
           <span class="tune-val mono">{{ padRight }}%</span>
         </div>
         <div class="tune-row">
           <span class="tune-name">下</span>
-          <input v-model.number="padBottom" type="range" min="2" max="20" step="0.5" />
+          <input v-model.number="padBottom" type="range" min="2" max="20" step="0.5" :style="{ '--fill': fillPct(padBottom, 2, 20) }" />
           <span class="tune-val mono">{{ padBottom }}%</span>
         </div>
         <div class="tune-row">
           <span class="tune-name">左</span>
-          <input v-model.number="padLeft" type="range" min="2" max="20" step="0.5" />
+          <input v-model.number="padLeft" type="range" min="2" max="20" step="0.5" :style="{ '--fill': fillPct(padLeft, 2, 20) }" />
           <span class="tune-val mono">{{ padLeft }}%</span>
         </div>
-        <div class="tune-sub mono">字与字</div>
+        <div class="tune-sub mono tune-sub-gap">字与字</div>
         <div class="tune-row">
           <span class="tune-name">字间距</span>
-          <input v-model.number="gapScale" type="range" min="0.7" max="1.5" step="0.05" />
+          <input v-model.number="gapScale" type="range" min="0.7" max="1.5" step="0.05" :style="{ '--fill': fillPct(gapScale, 0.7, 1.5) }" />
           <span class="tune-val mono">{{ Math.round(gapScale * 100) }}%</span>
         </div>
         <div class="tune-row">
           <span class="tune-name">字体大小</span>
-          <input v-model.number="fontScale" type="range" min="0.7" max="1.4" step="0.05" />
+          <input v-model.number="fontScale" type="range" min="0.7" max="1.4" step="0.05" :style="{ '--fill': fillPct(fontScale, 0.7, 1.4) }" />
           <span class="tune-val mono">{{ Math.round(fontScale * 100) }}%</span>
         </div>
       </div>
@@ -470,6 +488,7 @@ const maxRows = computed(() => Math.max(1, ...lines.value.map((c) => c.length)))
             '--gap-scale': gapScale,
             '--font-scale': fontScale,
             '--paper-url': paper ? `url(${paper})` : 'none',
+            '--paper-aspect': paperAspect,
           }"
         >
           <div class="rules">
@@ -752,56 +771,93 @@ select {
   max-width: 100%;
 }
 
-/* 版面微调三滑块 */
+/* 版面微调：扁平纯色滑块，无渐变无拟物 */
 .ctl-tune {
-  padding: 10px 12px 12px;
+  padding: 12px 13px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: color-mix(in srgb, var(--surface-2) 30%, var(--surface));
 }
-.tune-sub {
-  margin: 10px 0 2px;
-  font-size: 10px;
-  letter-spacing: 0.6px;
-  color: var(--faint);
+.tune-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .tune-reset {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0;
-  color: var(--calligraphy-text);
+  color: var(--muted);
   background: none;
   border: none;
-  padding: 0;
+  padding: 2px 0;
   cursor: pointer;
+  transition: color 0.18s ease;
 }
 .tune-reset:hover {
-  text-decoration: underline;
+  color: var(--calligraphy-text);
+}
+.tune-sub {
+  margin: 14px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--faint);
+}
+.tune-sub-gap {
+  margin-top: 16px;
 }
 .tune-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 9px;
+  margin-top: 7px;
 }
 .tune-name {
-  flex: 0 0 60px;
+  flex: 0 0 48px;
   font-size: 11px;
   color: var(--muted);
 }
 .tune-row input[type='range'] {
   flex: 1 1 auto;
   min-width: 0;
-  height: 18px;
+  height: 4px;
   margin: 0;
-  accent-color: var(--calligraphy);
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--calligraphy) 0 var(--fill, 50%),
+    color-mix(in srgb, var(--line) 80%, transparent) var(--fill, 50%) 100%
+  );
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
 }
+.tune-row input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--calligraphy);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--calligraphy);
+}
+.tune-row input[type='range']::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--calligraphy);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--calligraphy);
+}
 .tune-val {
-  flex: 0 0 38px;
+  flex: 0 0 34px;
   text-align: right;
-  font-size: 10px;
-  color: var(--faint);
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .gen-btn {
@@ -913,7 +969,7 @@ select {
   width: 100%;
   min-width: min(100%, 620px);
   max-width: calc(var(--cols) * 100px + 80px);
-  aspect-ratio: 942 / 1072;
+  aspect-ratio: var(--paper-aspect, 942 / 1072);
   /* 四边留白各自可调，按纸宽百分比；给图纸插画透气 */
   padding: var(--pad-top, 8%) var(--pad-right, 12%) var(--pad-bottom, 10%) var(--pad-left, 12%);
   background-color: #ffffff;
@@ -925,7 +981,7 @@ select {
 .paper.photo {
   background-image: var(--paper-url);
   background-size: cover;
-  background-position: center;
+  background-position: left center; /* 主体在左侧，多出的宽度切右边空白 */
   background-repeat: no-repeat;
 }
 .rules {
@@ -945,7 +1001,7 @@ select {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center; /* 整列在纸内垂直居中，上下留白更均匀 */
+  justify-content: flex-start; /* 每列从顶部起写，换行另起一列也顶格，不做垂直居中 */
 }
 /* 未生成时的空纸占位列仍铺满，保持空白宣纸的样子 */
 .paper.blank .rule {
@@ -976,12 +1032,14 @@ select {
   -webkit-mask-position: center;
   mask-position: center;
 }
-/* 缺字：像没落墨的淡痕，看得见位置又不抢眼 */
+/* 缺字：双钩空心字，像字帖描红格里的字样——和真字等大撑住版面，只有细边不上墨 */
 .ghost {
-  font-size: calc(24px * var(--font-scale, 1));
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  /* 与真字同倍率：列宽×字号倍率，略小一线（0.88）以区分墨迹与占位 */
+  font-size: min(calc(var(--cell-w) * 0.92 * var(--font-scale, 1) * 0.88), calc(104px * var(--font-scale, 1) * 0.88));
   line-height: 1;
-  color: #b7a68f;
-  opacity: 0.42;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(183, 166, 143, 0.55);
 }
 .paper-hint {
   position: absolute;
