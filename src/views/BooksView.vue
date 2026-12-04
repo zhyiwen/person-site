@@ -191,6 +191,9 @@ const hasMore = computed(() => filtered.value.length > pageSize.value)
 /* 重读遍数：readDates 里每条记录是一遍读完的日期 */
 const roundOf = (b) => (b.readDates && b.readDates.length > 1 ? b.readDates.length : 0)
 
+/** 封面地址：默认 .jpg，数据里带 imageExt 字段的用指定后缀（如 webp） */
+const coverSrc = (b) => `/covers/${b.image}.${b.imageExt || 'jpg'}`
+
 watch([keyword, activeCat, activeStatus, activeSort], () => {
   pageSize.value = 24
 })
@@ -307,7 +310,7 @@ watch([keyword, activeCat, activeStatus, activeSort], () => {
       <div v-for="(b, i) in visible" :key="`${b.title}-${i}`" class="book-card" v-reveal="Math.min(i, 8) * 40">
         <div class="cover">
           <img
-            :src="`/covers/${b.image}.jpg`"
+            :src="coverSrc(b)"
             :alt="b.title"
             loading="lazy"
             @error="(e) => e.target.closest('.cover').classList.add('no-img')"
@@ -418,7 +421,7 @@ watch([keyword, activeCat, activeStatus, activeSort], () => {
                 <div v-for="e in g.events" :key="`${e.book.title}-${e.date}`" class="book-card">
                   <div class="cover">
                     <img
-                      :src="`/covers/${e.book.image}.jpg`"
+                      :src="coverSrc(e.book)"
                       :alt="e.book.title"
                       loading="lazy"
                       @error="(ev) => ev.target.closest('.cover').classList.add('no-img')"
