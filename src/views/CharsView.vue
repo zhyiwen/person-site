@@ -62,8 +62,7 @@ const revealDelay = (gi, ci) => {
         >
           <span class="glyph" :style="{ '--mask': `url(${c.url})` }"></span>
           <span v-if="c.script" class="glyph-script mono">{{ c.script }}</span>
-          <span class="glyph-modern mono" :title="c.char">{{ c.modern }}</span>
-          <span class="glyph-tip mono">{{ c.char }} · {{ c.source }}</span>
+          <span class="glyph-modern mono">{{ c.modern }}</span>
         </div>
       </div>
     </div>
@@ -199,37 +198,7 @@ const revealDelay = (gi, ci) => {
   z-index: -1;
   background: color-mix(in srgb, var(--primary) 22%, transparent);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  transition: background 0.2s ease;
 }
-.glyph-cell:hover .glyph-modern::before {
-  background: color-mix(in srgb, var(--primary) 36%, transparent);
-}
-/* 悬停详情：自定义标签，比原生 title 快且清晰 */
-.glyph-tip {
-  position: absolute;
-  left: 7px;
-  bottom: 7px;
-  transform: translateY(4px);
-  white-space: nowrap;
-  padding: 2px 8px;
-  font-size: 10px;
-  letter-spacing: 0.5px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--line));
-  background: color-mix(in srgb, var(--surface) 96%, var(--primary) 4%);
-  color: var(--text);
-  box-shadow: var(--glow);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
-}
-.glyph-cell:hover .glyph-tip {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 .go-compose {
   display: inline-block;
   margin-top: 10px;
