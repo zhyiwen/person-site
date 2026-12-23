@@ -11,25 +11,11 @@ const chars = CHARS;
 const scriptStats = SCRIPT_STATS;
 const works = WORKS;
 
-/* 集字入口预览：先每本字帖挑一个代表字，不足再补，铺满一行；完整集字在 /chars */
-const CHARS_PREVIEW = 6;
-const charPreviews = computed(() => {
-  const seen = new Set();
-  const out = [];
-  // 先按字帖去重取代表字
-  for (const c of chars) {
-    if (seen.has(c.source)) continue;
-    seen.add(c.source);
-    out.push(c);
-  }
-  // 不够就按顺序补齐
-  for (const c of chars) {
-    if (out.length >= CHARS_PREVIEW) break;
-    if (out.includes(c)) continue;
-    out.push(c);
-  }
-  return out.slice(0, CHARS_PREVIEW);
-});
+/* 集字入口预览：手动指定文件名序号，顺序即展示顺序；完整集字在 /chars */
+const PREVIEW_ORDERS = [1, 6, 8, 50, 67, 88];
+const charPreviews = computed(() =>
+  PREVIEW_ORDERS.map((order) => chars.find((c) => c.order === order)).filter(Boolean)
+);
 
 /**
  * 习字页只露最新 6 件，等宽等高的三列方块（InkWall layout="grid"），
@@ -54,18 +40,14 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
         </router-link>
         <div class="chars-actions">
           <router-link to="/compose" class="compose-link mono">✍️ 去集字创作 →</router-link>
-          <router-link to="/chars" class="chars-more mono">{{ chars.length }} 字 <span class="arrow">→</span></router-link>
+          <router-link to="/chars" class="chars-more mono">{{ chars.length }} 字 <span
+              class="arrow">→</span></router-link>
         </div>
       </div>
       <router-link to="/chars" class="glyph-strip-link">
         <div class="glyph-strip">
-          <span
-            v-for="c in charPreviews"
-            :key="c.source + c.char"
-            class="glyph-mini"
-            :style="{ '--mask': `url(${c.url})` }"
-            :title="c.char + ' · ' + c.source"
-          ></span>
+          <span v-for="c in charPreviews" :key="c.source + c.char" class="glyph-mini"
+            :style="{ '--mask': `url(${c.url})` }" :title="c.char + ' · ' + c.source"></span>
         </div>
       </router-link>
     </div>
@@ -75,16 +57,11 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
         <h2 class="sec-title mono">🖼️ ink_wall/ — 整篇习作</h2>
         <span class="count mono">{{
           works.length ? works.length + " pieces" : "empty"
-        }}</span>
+          }}</span>
       </div>
 
       <!-- 最新 6 件，等宽等高；全集（瀑布流）在 /works -->
-      <InkWall
-        v-if="works.length"
-        :works="works"
-        :limit="PREVIEW_SHOW"
-        layout="grid"
-      />
+      <InkWall v-if="works.length" :works="works" :limit="PREVIEW_SHOW" layout="grid" />
 
       <!-- 没照片：空状态 -->
       <div v-else class="card wall-empty" v-reveal>
@@ -106,12 +83,7 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
       <h2 class="sec-title mono" v-reveal>✍️ ink_log/*.md</h2>
 
       <div v-if="posts.length" class="grid">
-        <ArticleCard
-          v-for="(p, i) in posts"
-          :key="p.slug"
-          :post="p"
-          :delay="i * 80"
-        />
+        <ArticleCard v-for="(p, i) in posts" :key="p.slug" :post="p" :delay="i * 80" />
       </div>
 
       <div v-else class="card empty" v-reveal>
@@ -139,24 +111,30 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   display: block;
   margin-bottom: 44px;
 }
+
 .chars-section .wall-head {
   margin-bottom: 16px;
 }
+
 .chars-title-link {
   text-decoration: none;
 }
+
 .chars-section .sec-title {
   margin-bottom: 0;
   transition: color 0.2s ease;
 }
+
 .chars-title-link:hover .sec-title {
   color: var(--primary-text);
 }
+
 .chars-actions {
   display: flex;
   align-items: center;
   gap: 16px;
 }
+
 .chars-more {
   font-size: 12px;
   color: var(--faint);
@@ -164,26 +142,32 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   text-decoration: none;
   transition: color 0.2s ease;
 }
+
 .chars-more .arrow {
   display: inline-block;
   transition: transform 0.2s ease;
 }
+
 .chars-more:hover {
   color: var(--primary-text);
 }
+
 .chars-more:hover .arrow {
   transform: translateX(4px);
 }
+
 .glyph-strip-link {
   display: block;
   text-decoration: none;
 }
+
 /* 一行字格：与集字页卡片同一视觉语言，hover 上浮 */
 .glyph-strip {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 10px;
 }
+
 .glyph-mini {
   position: relative;
   display: block;
@@ -197,6 +181,7 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
     border-color 0.25s ease,
     box-shadow 0.25s ease;
 }
+
 .glyph-mini::after {
   content: "";
   position: absolute;
@@ -212,11 +197,13 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   mask-position: center;
   transition: background 0.25s ease;
 }
+
 .glyph-strip-link:hover .glyph-mini {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
   box-shadow: var(--glow);
 }
+
 .glyph-strip-link:hover .glyph-mini::after {
   background: var(--primary);
 }
@@ -228,11 +215,13 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   justify-content: space-between;
   gap: 12px;
 }
+
 .count {
   font-size: 12px;
   color: var(--faint);
   letter-spacing: 1px;
 }
+
 .compose-link {
   font-size: 12px;
   letter-spacing: 0.5px;
@@ -244,6 +233,7 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   background: color-mix(in srgb, var(--calligraphy) 8%, transparent);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
+
 .compose-link:hover {
   background: color-mix(in srgb, var(--calligraphy) 18%, transparent);
   border-color: var(--calligraphy);
@@ -266,6 +256,7 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
     border-color 0.25s ease,
     transform 0.25s ease;
 }
+
 .wall-more:hover {
   background: color-mix(in srgb, var(--primary) 14%, transparent);
   border-color: var(--primary);
@@ -280,10 +271,12 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   box-shadow: none;
   animation: slotIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
 .wall-empty:hover {
   transform: none;
   box-shadow: none;
 }
+
 .empty-plus {
   display: inline-grid;
   place-items: center;
@@ -295,16 +288,19 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   font-size: 18px;
   margin-bottom: 12px;
 }
+
 @keyframes slotIn {
   from {
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: none;
   }
 }
+
 code {
   font-family: var(--mono);
   font-size: 12px;
@@ -318,26 +314,31 @@ code {
 .posts {
   margin-top: 40px;
 }
+
 .posts .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
+
 .empty {
   padding: 40px 28px;
   text-align: center;
   box-shadow: none;
   border-style: dashed;
 }
+
 .empty:hover {
   transform: none;
   box-shadow: none;
 }
+
 .empty-line {
   font-size: 13px;
   color: var(--primary-text);
   margin-bottom: 8px;
 }
+
 .empty-hint {
   font-size: 14px;
   color: var(--muted);
@@ -347,6 +348,7 @@ code {
   .glyph-strip {
     grid-template-columns: repeat(3, 1fr);
   }
+
   .posts .grid {
     grid-template-columns: 1fr;
   }
