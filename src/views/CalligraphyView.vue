@@ -29,7 +29,7 @@ const overflow = computed(() => works.length > PREVIEW_SHOW);
   <div>
     <div class="page-head" v-reveal>
       <h1><span class="mono-tag mono">$ run</span> 习字</h1>
-      <p class="sub">// 主攻篆书 · 临李斯《峄山碑》· 慢功夫，不着急</p>
+      <p class="sub">// 主攻小楷 · 写文徵明 · 慢功夫，不着急</p>
     </div>
 
     <!-- 集字入口：完整集字页在 /chars（不占导航位），创作入口 /compose 就在标题栏右侧 -->

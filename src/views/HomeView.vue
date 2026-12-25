@@ -16,7 +16,7 @@ const termLines = [
   '$ wc -l reading.log',
   `> ${books.length} 本书 · ${finishedCount} 本已读完`,
   '$ uptime',
-  '> 临李斯《峄山碑》中 · 博客持续编译中…',
+  '> 写文徵明小楷中 · 博客持续编译中…',
 ]
 </script>
 
@@ -100,8 +100,8 @@ const termLines = [
           <span class="entry-icon" style="--c: var(--calligraphy)">✎</span>
           <span class="entry-id mono">/calligraphy</span>
         </div>
-        <h3>篆书习作</h3>
-        <p>主攻篆书，临李斯《峄山碑》。记录每一遍的进步与卡点。</p>
+        <h3>小楷习作</h3>
+        <p>主攻小楷，写文徵明。记录每一遍的进步与卡点。</p>
         <div class="entry-bar" style="--c: var(--calligraphy)"></div>
       </router-link>
     </section>
