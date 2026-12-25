@@ -492,15 +492,18 @@ html[data-theme='dark'] .md-body pre.shiki span {
   color: var(--shiki-dark);
 }
 
-/* 表格 */
-.md-body table {
-  width: 100%;
-  border-collapse: collapse;
+/* 表格：宽表横向滚动，避免列被挤窄、行内代码被拆成竖排 */
+.md-body .table-wrap {
+  overflow-x: auto;
   margin: 1.4em 0;
-  font-size: 14.5px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  overflow: hidden;
+}
+.md-body table {
+  width: max-content;
+  min-width: max(620px, 100%);
+  border-collapse: collapse;
+  font-size: 14.5px;
 }
 .md-body th {
   background: var(--surface-2);
@@ -515,7 +518,10 @@ html[data-theme='dark'] .md-body pre.shiki span {
 .md-body td {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
+  vertical-align: top;
 }
+.md-body td code,
+.md-body th code { white-space: nowrap; }
 .md-body tr:last-child td { border-bottom: none; }
 .md-body tr:hover td { background: color-mix(in srgb, var(--primary) 4%, transparent); }
 

@@ -143,6 +143,8 @@ export async function getPostHtml(post) {
   const promise = (async () => {
     const { md, blocks } = extractCodeBlocks(post.body)
     let html = marked.parse(md)
+    // 宽表交给外层容器横向滚动，避免列被挤窄、行内代码被拆成竖排
+    html = html.replace(/<table>[\s\S]*?<\/table>/g, (t) => `<div class="table-wrap">${t}</div>`)
 
     if (blocks.length) {
       let rendered
