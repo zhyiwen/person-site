@@ -9,12 +9,22 @@ const app = createApp(App)
  * v-reveal 自定义指令：元素进入视口时上浮淡入
  * 用法：<div v-reveal> 或 <div v-reveal="200">（延迟 ms，做交错动画）
  */
+/** 入场动画结束后清掉 transitionDelay，避免 hover 等后续交互也被延迟拖住 */
+const clearDelayAfterReveal = (el) => {
+  const raw = el.style.transitionDelay || ''
+  const delay = raw.endsWith('ms') ? parseFloat(raw) || 0 : (parseFloat(raw) || 0) * 1000
+  setTimeout(() => {
+    el.style.transitionDelay = ''
+  }, delay + 700)
+}
+
 const observer = new IntersectionObserver(
   (entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add('is-visible')
         observer.unobserve(entry.target)
+        clearDelayAfterReveal(entry.target)
       }
     })
   },
@@ -33,6 +43,7 @@ app.directive('reveal', {
       const show = () => el.classList.add('is-visible')
       requestAnimationFrame(() => requestAnimationFrame(show))
       setTimeout(show, 400) // 兜底
+      clearDelayAfterReveal(el)
       return
     }
 

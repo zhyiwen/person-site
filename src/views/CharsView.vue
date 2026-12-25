@@ -19,11 +19,8 @@ const glyphGroups = computed(() => {
   // Map 保序：书体顺序沿用 篆隶楷行草，组内沿用文件序号
   return Array.from(map, ([source, list]) => ({ source, chars: list }));
 });
-const revealDelay = (gi, ci) => {
-  let n = 0;
-  for (let g = 0; g < gi; g++) n += glyphGroups.value[g].chars.length;
-  return 40 + (n + ci) * 45;
-};
+/* 只做小范围错峰（≤210ms）：别按全库累计延迟，字一多最后几张会等好几秒才归位 */
+const revealDelay = (gi, ci) => 30 + Math.min(ci, 6) * 30;
 </script>
 
 <template>
@@ -138,6 +135,7 @@ const revealDelay = (gi, ci) => {
   background: color-mix(in srgb, var(--surface) 55%, transparent);
   color: var(--text);
   transition:
+    opacity 0.35s ease,
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.25s ease,
     box-shadow 0.25s ease,
