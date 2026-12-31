@@ -21,6 +21,17 @@ const files = import.meta.glob('../assets/ink/chars/*.png', {
 /* 没写出处时统一按这个算（最早一批都来自峄山碑开篇） */
 const DEFAULT_SOURCE = '峄山碑 · 开篇'
 
+/* 字帖 → 书法家，集字页分组标题里附在帖名后 */
+export const SOURCE_AUTHOR = {
+  峄山碑: '李斯',
+  千字文: '邓石如',
+  宣示表: '钟繇',
+  草堂十志: '文徵明',
+  灵飞经: '钟绍京',
+  琴赋: '文徵明',
+  洛神赋: '文徵明',
+}
+
 /* 五体，卡片与统计都按这个顺序走 */
 export const SCRIPTS = ['篆', '隶', '楷', '行', '草']
 

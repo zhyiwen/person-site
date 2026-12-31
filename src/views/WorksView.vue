@@ -12,7 +12,7 @@ const works = WORKS
       <p class="sub">// 整篇临帖与日课 · 共 {{ works.length }} 张 · 点开看大图</p>
     </div>
 
-    <InkWall :works="works" />
+    <InkWall :works="works" layout="flow" />
 
     <router-link to="/calligraphy" class="back mono">← 回到习字</router-link>
   </div>

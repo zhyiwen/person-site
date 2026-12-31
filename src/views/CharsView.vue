@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { CHARS, SCRIPT_STATS } from "../data/chars";
+import { CHARS, SCRIPT_STATS, SOURCE_AUTHOR } from "../data/chars";
 
 const chars = CHARS;
 const scriptStats = SCRIPT_STATS;
@@ -49,7 +49,7 @@ const revealDelay = (gi, ci) => 30 + Math.min(ci, 6) * 30;
 
     <!-- 同一本字帖的字排在一起 -->
     <div v-for="(group, gi) in glyphGroups" :key="group.source" class="glyph-group" v-reveal="40 + gi * 70">
-      <div class="group-label mono">// {{ group.source }} <span class="group-n">({{ group.chars.length }})</span></div>
+      <div class="group-label mono">// {{ group.source }}<span v-if="SOURCE_AUTHOR[group.source]" class="group-author">-{{ SOURCE_AUTHOR[group.source] }}</span> <span class="group-n">({{ group.chars.length }})</span></div>
       <div class="glyph-row">
         <div
           v-for="(c, ci) in group.chars"
@@ -114,6 +114,9 @@ const revealDelay = (gi, ci) => 30 + Math.min(ci, 6) * 30;
   color: var(--muted);
   letter-spacing: 0.5px;
   margin-bottom: 12px;
+}
+.group-author {
+  color: var(--text);
 }
 .group-n {
   color: var(--faint);

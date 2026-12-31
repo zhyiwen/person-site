@@ -1,24 +1,30 @@
 <script setup>
 /**
  * 集字创作：输入文字 → 选书体 / 字帖 → 生成一篇竖排习作
- * 纸张固定 942:1072，默认白纸，也可选 assets/ink/paper 下的图纸；
+ * 纸张统一为 A4（210:297），默认白纸，也可选 assets/ink/paper 下的图纸；
  * 不加红格线，字按列从上到下、列从右到左；没有的字留白。
  * 字库来自 data/chars.js（assets/ink/chars/*.png）
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { CHARS, SCRIPT_STATS } from '../data/chars'
 
 const MAX_CHARS = 120
-const PAPER_RATIO = 942 / 1072 // 参考图的宽高比
+const PAPER_RATIO = 210 / 297 // A4 纸宽高比（1:√2）
 const PUNCT = /[\s，。、；：！？,.!?;:"'“”‘’「」『』（）()《》〈〉—…·]/g
 const SOURCES = [...new Set(CHARS.map((c) => c.source))]
 
-/* 图纸：src/assets/ink/paper 下的图片，空字符串 = 默认白纸 */
-const paperFiles = import.meta.glob('../assets/ink/paper/*.{jpg,jpeg,png,webp}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
+/* 图纸：src/assets/ink/paper 下的图片，空字符串 = 默认白纸；扩展名大小写都认（手机照片常是 .JPG） */
+const paperFiles = import.meta.glob(
+  [
+    '../assets/ink/paper/*.{jpg,jpeg,png,webp}',
+    '../assets/ink/paper/*.{JPG,JPEG,PNG,WEBP}',
+  ],
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+)
 const PAPERS = Object.entries(paperFiles)
   .map(([path, url]) => ({
     name: path.split('/').pop().replace(/\.[^.]+$/, ''),
@@ -30,8 +36,8 @@ const text = ref('')
 const script = ref('')
 const sources = ref([])
 const paper = ref('')
-/* 纸张比例：白纸用参考图 942:1072；选图纸时按图片真实宽高比，避免 cover 裁掉画面 */
-const paperSize = ref({ w: 942, h: 1072 })
+/* 白纸和图纸统一使用 A4 比例，图纸用 cover 铺满 */
+const paperSize = ref({ w: 210, h: 297 })
 const paperAspect = computed(() => `${paperSize.value.w} / ${paperSize.value.h}`)
 /* 版面微调：CSS 变量实时生效，导出量 DOM rect 自动同步 */
 const padTop = ref(8) // 上留白（占纸宽百分比）
@@ -117,12 +123,7 @@ function loadImage(src) {
   })
 }
 
-/* 选书法纸一律按 2:3 铺（新图纸丢进 paper 目录即可，不用改代码）；白纸用参考图 942:1072 */
-watch(paper, (url) => {
-  paperSize.value = url ? { w: 2, h: 3 } : { w: 942, h: 1072 }
-})
-
-/* 铺图纸：靠左对齐——书法纸主体（屋檐/花枝/亭子）都在左侧，多出的宽度切右边空白 */
+/* 铺图纸：统一铺满 A4 纸并靠左对齐，尽量保住左侧主体（屋檐/花枝/亭子） */
 function drawCover(ctx, img, x, y, w, h) {
   const r = Math.max(w / img.width, h / img.height)
   const dw = img.width * r
@@ -728,6 +729,12 @@ select {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  /* 图纸多时在内部滚动，别把下面的版面微调和生成按钮挤走 */
+  max-height: 264px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .paper-option {
   min-width: 0;
@@ -969,7 +976,7 @@ select {
   width: 100%;
   min-width: min(100%, 620px);
   max-width: calc(var(--cols) * 100px + 80px);
-  aspect-ratio: var(--paper-aspect, 942 / 1072);
+  aspect-ratio: var(--paper-aspect, 210 / 297);
   /* 四边留白各自可调，按纸宽百分比；给图纸插画透气 */
   padding: var(--pad-top, 8%) var(--pad-right, 12%) var(--pad-bottom, 10%) var(--pad-left, 12%);
   background-color: #ffffff;
