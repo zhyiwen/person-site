@@ -179,12 +179,17 @@ def cut_cell(gray, box, invert, threshold, contrast, clean=False):
         mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
         mask = drop_specks(mask)
 
+    return mask_to_canvas(mask)
+
+
+def mask_to_canvas(mask):
+    """裁掉透明边、等比缩放到 420 画布，输出墨黑 RGBA。"""
     bbox = mask.getbbox()
     if not bbox:
         return None
     pad = 4
     bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
-            min(w, bbox[2] + pad), min(h, bbox[3] + pad))
+            min(mask.width, bbox[2] + pad), min(mask.height, bbox[3] + pad))
     mask = mask.crop(bbox)
 
     side = int(CANVAS * GLYPH_RATIO)
@@ -198,6 +203,25 @@ def cut_cell(gray, box, invert, threshold, contrast, clean=False):
     out = Image.new("RGBA", (CANVAS, CANVAS), (17, 17, 17, 0))
     out.paste(Image.new("RGBA", (CANVAS, CANVAS), (17, 17, 17, 255)), (0, 0), glyph)
     return out
+
+
+def cut_chroma_cell(img, box, threshold=8):
+    """蓝墨照片专用：蓝通道减红通道，纸纹归零、蓝墨保留。
+
+    纯灰度会把蓝墨和暖色纸面的亮度差压小，阴影处容易整片变墨；
+    色差则只响应「偏蓝」的墨迹。threshold 越低越保淡笔，越高越干净。
+    """
+    from PIL import ImageChops, ImageFilter
+    region = img.crop(box)
+    r, _, b = region.split()
+    score = ImageChops.subtract(b, r).filter(ImageFilter.GaussianBlur(0.6))
+    sp = score.load()
+    mask = Image.new("L", region.size, 0)
+    mp = mask.load()
+    for y in range(region.height):
+        for x in range(region.width):
+            mp[x, y] = max(0, min(255, int((sp[x, y] - threshold) * 12)))
+    return mask_to_canvas(mask)
 
 
 def next_index():
@@ -235,6 +259,8 @@ def main():
     ap.add_argument("--inset", type=float, default=5, help="每格向内收的百分比，用来避开格线，默认 5")
     ap.add_argument("--contrast", type=int, default=30, help="判定为笔画的最小反差百分比（默认 30，即比纸面暗 30%%）；带格线残留就调大，笔画残缺就调小")
     ap.add_argument("--clean", action="store_true", help="干净截图/字帖专用：大津法固定阈值+软边，不做开运算和去杂点，保住点、撇等细笔画")
+    ap.add_argument("--chroma", action="store_true", help="蓝墨照片专用：用蓝通道减红通道分离墨迹，避免纸纹/阴影被当成笔画")
+    ap.add_argument("--chroma-threshold", type=int, default=8, help="蓝墨色差阈值，默认 8；淡笔丢失就调低，纸纹残留就调高")
     args = ap.parse_args()
 
     img = Image.open(args.photo).convert("RGB")
@@ -272,7 +298,8 @@ def main():
         w, h = img.size
         box = (round(w * 0.02), round(h * 0.02), round(w * 0.98), round(h * 0.98))
         for ch in [c.strip() for c in args.chars.split(",")]:
-            out = cut_cell(gray, box, args.invert, args.threshold, args.contrast, args.clean)
+            out = (cut_chroma_cell(img, box, args.chroma_threshold) if args.chroma
+                   else cut_cell(gray, box, args.invert, args.threshold, args.contrast, args.clean))
             if out is None:
                 print(f"跳过 {ch}（没找到墨迹，试试调 --contrast）")
                 continue
@@ -291,7 +318,8 @@ def main():
 
     idx = args.start or next_index()
     for (r, c), ch in zip(cells, chars):
-        out = cut_cell(gray, grid[r - 1][c - 1], args.invert, args.threshold, args.contrast, args.clean)
+        out = (cut_chroma_cell(img, grid[r - 1][c - 1], args.chroma_threshold) if args.chroma
+               else cut_cell(gray, grid[r - 1][c - 1], args.invert, args.threshold, args.contrast, args.clean))
         if out is None:
             print(f"跳过 {r}:{c}（这格没找到墨迹，试试调 --threshold）")
             continue
